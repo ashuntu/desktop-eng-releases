@@ -3052,25 +3052,25 @@
             "releases": null,
             "commits": [
                {
-                  "sha": "d09436595142beb5f4ff2a79f5419c96a9f33c73",
-                  "author": "Sergo Beruashvili",
-                  "timestamp": 1795599611,
-                  "message": "fix: seal firmware files before passing them to fwupd (#456)",
-                  "url": "https://github.com/canonical/firmware-updater/commit/d09436595142beb5f4ff2a79f5419c96a9f33c73"
+                  "sha": "9bb05084a2373a6da787d6834456c227c142c325",
+                  "author": "Soumya Ranjan Patnaik",
+                  "timestamp": 1795908435,
+                  "message": "feat(notifier): dismiss firmware update reminders (#460)\n\nRefs #294, #314.\n\n## What this does\n\nEach firmware update notification now has a second button, **Don't\nRemind Me**, next to **Install**.\n\nIf you click it, the notifier stops showing notifications for **that\nexact version on that exact device**. You still get notified about:\n\n- the same device when a **newer** version comes out\n- **other** devices, including identical models (each device has its own\nID)\n\nThis only changes the notifier. The Firmware Updater app still lists a\ndismissed update, and you can still install it from there.\n\n```diff\n runNotifier()\n+  load saved dismissals\n   get the latest update for each device\n+  skip any update the user has dismissed\n   send notifications\n-    buttons: Install\n+    buttons: Install | Don't Remind Me\n+  on Don't Remind Me → save the dismissal, close the notification\n```\n\n## Why\n\nRight now the notifier shows the same update again on every run, every\nfew hours, until you install it. There's no way to make it stop. Users\nhave reported two problems:\n\n- **#314:** the repeated notifications are nagging, and there's no way\nto silence them.\n- **#294:** sometimes you don't want an update, for example when it\nlooks like a downgrade or the firmware is known to be bad. You keep\ngetting reminded anyway.\n\n## How it's better\n\n- You can say \"not this one\" once, and the notifier remembers.\n- It only silences that one version. When a newer version comes out, you\nget notified again, so you won't miss future fixes.\n- Closing a notification with the **X** doesn't count as a dismissal.\nOnly the explicit button does.\n\n## How it works\n\nDismissals are saved as a small JSON file in the user's data directory:\n`$SNAP_USER_COMMON` in the snap, or `$XDG_DATA_HOME/firmware-updater`\noutside it. This location survives snap refreshes.\n\n```json\n{ \"version\": 1,\n  \"dismissals\": [ { \"deviceId\": \"08d460be…\", \"version\": \"1.2.4\" } ] }\n```\n\n- A dismissal is matched by fwupd device ID plus the exact version\nstring. We don't parse or compare versions (see ADR 0001), so \"1.2.4\"\nonly matches \"1.2.4\".\n- Writes go to a temporary file that is then renamed over the old one,\nso a crash mid-write can't leave a half-written file.\n- **Failing safe:** if the file is missing, unreadable, or corrupt, the\nnotifier logs the problem and treats it as \"nothing dismissed\". You'll\nsee notifications again, which is better than silently hiding updates.\nThe next click on **Don't Remind Me** writes a fresh, valid file.\n- If saving fails, the error is logged and the notification still closes\nnormally.\n- Dismissals are never removed. There's no in-app way to undo one yet\n(planned as a follow-up).\n\n## Review\n\n#459 does the groundwork (per-notification handling and action keys by\nkind), so the `runNotifier()` changes here are additions. Review commit\nby commit; the first commit is the feature, the rest are fixes found\nwhile testing it.\n\n## Testing\n\n24/24 notifier tests and 91/91 app tests pass.\n\nDismissing:\n\n```text\n✓ Don't Remind Me dismisses that update and closes the notification\n✓ a second run sends nothing for a Dismissed update but notifies other devices\n✓ a different Latest update version for a Dismissed device notifies\n✓ a Dismissed Latest update stays silent even if an older upgrade exists\n✓ identical device models with different device IDs are independent\n✓ closing with the X writes no dismissal for any close reason\n✓ Install opens the app with the device ID and version and writes nothing\n✓ existing dismissals are kept when a new one is added\n✓ GNOME closing a Dismissed notification itself still writes the entry and waits\n```\n\nBroken or unwritable file:\n\n```text\n✓ a missing / invalid / unknown-version / malformed file still notifies and logs\n✓ Don't Remind Me over a corrupt file writes a valid file\n✓ a failed write is logged, the notification closes, and the run finishes\n```\n\nManual dev run: clicking **Don't Remind Me** saved this entry, and the\nnext run showed no notification:\n\n```json\n{ \"version\": 1,\n  \"dismissals\": [ { \"deviceId\": \"08d460be0f1f9f128413f816022a6439e0078018\", \"version\": \"1.2.4\" } ] }\n```\n\n## Risk\n\n**Easy to revert.** This is notifier-only. If we revert it, the notifier\njust stops reading the file. Nothing is lost, except that a file that\nwas already corrupt may have been overwritten.\n\nKnown trade-offs:\n\n- A mis-click hides that version until a newer one comes out. There's no\nundo yet.\n- Dismissals are per user account.\n- If a device's ID changes (for example, a USB device plugged into a\ndifferent port), it will notify again. That's the safe way to fail.\n\nStill to check on a real GNOME session with the snap:\n\n- [ ] no duplicate notification while one is already showing\n- [ ] a dismissal survives a snap refresh and a snap revert",
+                  "url": "https://github.com/canonical/firmware-updater/commit/9bb05084a2373a6da787d6834456c227c142c325"
                },
                {
-                  "sha": "56636980859788fa6e792d899c09d5138ebc89ae",
-                  "author": "Sergo Beruashvili",
-                  "timestamp": 1795599185,
-                  "message": "Merge branch 'main' into fix-seal-firmware-downloads",
-                  "url": "https://github.com/canonical/firmware-updater/commit/56636980859788fa6e792d899c09d5138ebc89ae"
+                  "sha": "15c017fb82392860d761069d767f4699951f0c1d",
+                  "author": "Soumya Ranjan Patnaik",
+                  "timestamp": 1795691907,
+                  "message": "fix(notifier): treat any malformed dismissal entry as corrupt",
+                  "url": "https://github.com/canonical/firmware-updater/commit/15c017fb82392860d761069d767f4699951f0c1d"
                },
                {
-                  "sha": "8e5bd3f1c2fcfdaa5ff5a3d2380760a3ae2d93bc",
-                  "author": "Daniel Nylander",
-                  "timestamp": 1795592310,
-                  "message": "fix(firmware-updater): address final review feedback",
-                  "url": "https://github.com/canonical/firmware-updater/commit/8e5bd3f1c2fcfdaa5ff5a3d2380760a3ae2d93bc"
+                  "sha": "be193eba2a538af74a68489bd0ba9e02261d0fdd",
+                  "author": "Soumya Ranjan Patnaik",
+                  "timestamp": 1795690968,
+                  "message": "test(notifier): keep notifying when the dismissals file is broken",
+                  "url": "https://github.com/canonical/firmware-updater/commit/be193eba2a538af74a68489bd0ba9e02261d0fdd"
                }
             ],
             "ciActions": [
@@ -6245,25 +6245,25 @@
             "releases": null,
             "commits": [
                {
-                  "sha": "d09436595142beb5f4ff2a79f5419c96a9f33c73",
-                  "author": "Sergo Beruashvili",
-                  "timestamp": 1795599611,
-                  "message": "fix: seal firmware files before passing them to fwupd (#456)",
-                  "url": "https://github.com/canonical/firmware-updater/commit/d09436595142beb5f4ff2a79f5419c96a9f33c73"
+                  "sha": "9bb05084a2373a6da787d6834456c227c142c325",
+                  "author": "Soumya Ranjan Patnaik",
+                  "timestamp": 1795908435,
+                  "message": "feat(notifier): dismiss firmware update reminders (#460)\n\nRefs #294, #314.\n\n## What this does\n\nEach firmware update notification now has a second button, **Don't\nRemind Me**, next to **Install**.\n\nIf you click it, the notifier stops showing notifications for **that\nexact version on that exact device**. You still get notified about:\n\n- the same device when a **newer** version comes out\n- **other** devices, including identical models (each device has its own\nID)\n\nThis only changes the notifier. The Firmware Updater app still lists a\ndismissed update, and you can still install it from there.\n\n```diff\n runNotifier()\n+  load saved dismissals\n   get the latest update for each device\n+  skip any update the user has dismissed\n   send notifications\n-    buttons: Install\n+    buttons: Install | Don't Remind Me\n+  on Don't Remind Me → save the dismissal, close the notification\n```\n\n## Why\n\nRight now the notifier shows the same update again on every run, every\nfew hours, until you install it. There's no way to make it stop. Users\nhave reported two problems:\n\n- **#314:** the repeated notifications are nagging, and there's no way\nto silence them.\n- **#294:** sometimes you don't want an update, for example when it\nlooks like a downgrade or the firmware is known to be bad. You keep\ngetting reminded anyway.\n\n## How it's better\n\n- You can say \"not this one\" once, and the notifier remembers.\n- It only silences that one version. When a newer version comes out, you\nget notified again, so you won't miss future fixes.\n- Closing a notification with the **X** doesn't count as a dismissal.\nOnly the explicit button does.\n\n## How it works\n\nDismissals are saved as a small JSON file in the user's data directory:\n`$SNAP_USER_COMMON` in the snap, or `$XDG_DATA_HOME/firmware-updater`\noutside it. This location survives snap refreshes.\n\n```json\n{ \"version\": 1,\n  \"dismissals\": [ { \"deviceId\": \"08d460be…\", \"version\": \"1.2.4\" } ] }\n```\n\n- A dismissal is matched by fwupd device ID plus the exact version\nstring. We don't parse or compare versions (see ADR 0001), so \"1.2.4\"\nonly matches \"1.2.4\".\n- Writes go to a temporary file that is then renamed over the old one,\nso a crash mid-write can't leave a half-written file.\n- **Failing safe:** if the file is missing, unreadable, or corrupt, the\nnotifier logs the problem and treats it as \"nothing dismissed\". You'll\nsee notifications again, which is better than silently hiding updates.\nThe next click on **Don't Remind Me** writes a fresh, valid file.\n- If saving fails, the error is logged and the notification still closes\nnormally.\n- Dismissals are never removed. There's no in-app way to undo one yet\n(planned as a follow-up).\n\n## Review\n\n#459 does the groundwork (per-notification handling and action keys by\nkind), so the `runNotifier()` changes here are additions. Review commit\nby commit; the first commit is the feature, the rest are fixes found\nwhile testing it.\n\n## Testing\n\n24/24 notifier tests and 91/91 app tests pass.\n\nDismissing:\n\n```text\n✓ Don't Remind Me dismisses that update and closes the notification\n✓ a second run sends nothing for a Dismissed update but notifies other devices\n✓ a different Latest update version for a Dismissed device notifies\n✓ a Dismissed Latest update stays silent even if an older upgrade exists\n✓ identical device models with different device IDs are independent\n✓ closing with the X writes no dismissal for any close reason\n✓ Install opens the app with the device ID and version and writes nothing\n✓ existing dismissals are kept when a new one is added\n✓ GNOME closing a Dismissed notification itself still writes the entry and waits\n```\n\nBroken or unwritable file:\n\n```text\n✓ a missing / invalid / unknown-version / malformed file still notifies and logs\n✓ Don't Remind Me over a corrupt file writes a valid file\n✓ a failed write is logged, the notification closes, and the run finishes\n```\n\nManual dev run: clicking **Don't Remind Me** saved this entry, and the\nnext run showed no notification:\n\n```json\n{ \"version\": 1,\n  \"dismissals\": [ { \"deviceId\": \"08d460be0f1f9f128413f816022a6439e0078018\", \"version\": \"1.2.4\" } ] }\n```\n\n## Risk\n\n**Easy to revert.** This is notifier-only. If we revert it, the notifier\njust stops reading the file. Nothing is lost, except that a file that\nwas already corrupt may have been overwritten.\n\nKnown trade-offs:\n\n- A mis-click hides that version until a newer one comes out. There's no\nundo yet.\n- Dismissals are per user account.\n- If a device's ID changes (for example, a USB device plugged into a\ndifferent port), it will notify again. That's the safe way to fail.\n\nStill to check on a real GNOME session with the snap:\n\n- [ ] no duplicate notification while one is already showing\n- [ ] a dismissal survives a snap refresh and a snap revert",
+                  "url": "https://github.com/canonical/firmware-updater/commit/9bb05084a2373a6da787d6834456c227c142c325"
                },
                {
-                  "sha": "56636980859788fa6e792d899c09d5138ebc89ae",
-                  "author": "Sergo Beruashvili",
-                  "timestamp": 1795599185,
-                  "message": "Merge branch 'main' into fix-seal-firmware-downloads",
-                  "url": "https://github.com/canonical/firmware-updater/commit/56636980859788fa6e792d899c09d5138ebc89ae"
+                  "sha": "15c017fb82392860d761069d767f4699951f0c1d",
+                  "author": "Soumya Ranjan Patnaik",
+                  "timestamp": 1795691907,
+                  "message": "fix(notifier): treat any malformed dismissal entry as corrupt",
+                  "url": "https://github.com/canonical/firmware-updater/commit/15c017fb82392860d761069d767f4699951f0c1d"
                },
                {
-                  "sha": "8e5bd3f1c2fcfdaa5ff5a3d2380760a3ae2d93bc",
-                  "author": "Daniel Nylander",
-                  "timestamp": 1795592310,
-                  "message": "fix(firmware-updater): address final review feedback",
-                  "url": "https://github.com/canonical/firmware-updater/commit/8e5bd3f1c2fcfdaa5ff5a3d2380760a3ae2d93bc"
+                  "sha": "be193eba2a538af74a68489bd0ba9e02261d0fdd",
+                  "author": "Soumya Ranjan Patnaik",
+                  "timestamp": 1795690968,
+                  "message": "test(notifier): keep notifying when the dismissals file is broken",
+                  "url": "https://github.com/canonical/firmware-updater/commit/be193eba2a538af74a68489bd0ba9e02261d0fdd"
                }
             ],
             "ciActions": [
@@ -8855,25 +8855,25 @@
             "releases": null,
             "commits": [
                {
-                  "sha": "d09436595142beb5f4ff2a79f5419c96a9f33c73",
-                  "author": "Sergo Beruashvili",
-                  "timestamp": 1795599611,
-                  "message": "fix: seal firmware files before passing them to fwupd (#456)",
-                  "url": "https://github.com/canonical/firmware-updater/commit/d09436595142beb5f4ff2a79f5419c96a9f33c73"
+                  "sha": "9bb05084a2373a6da787d6834456c227c142c325",
+                  "author": "Soumya Ranjan Patnaik",
+                  "timestamp": 1795908435,
+                  "message": "feat(notifier): dismiss firmware update reminders (#460)\n\nRefs #294, #314.\n\n## What this does\n\nEach firmware update notification now has a second button, **Don't\nRemind Me**, next to **Install**.\n\nIf you click it, the notifier stops showing notifications for **that\nexact version on that exact device**. You still get notified about:\n\n- the same device when a **newer** version comes out\n- **other** devices, including identical models (each device has its own\nID)\n\nThis only changes the notifier. The Firmware Updater app still lists a\ndismissed update, and you can still install it from there.\n\n```diff\n runNotifier()\n+  load saved dismissals\n   get the latest update for each device\n+  skip any update the user has dismissed\n   send notifications\n-    buttons: Install\n+    buttons: Install | Don't Remind Me\n+  on Don't Remind Me → save the dismissal, close the notification\n```\n\n## Why\n\nRight now the notifier shows the same update again on every run, every\nfew hours, until you install it. There's no way to make it stop. Users\nhave reported two problems:\n\n- **#314:** the repeated notifications are nagging, and there's no way\nto silence them.\n- **#294:** sometimes you don't want an update, for example when it\nlooks like a downgrade or the firmware is known to be bad. You keep\ngetting reminded anyway.\n\n## How it's better\n\n- You can say \"not this one\" once, and the notifier remembers.\n- It only silences that one version. When a newer version comes out, you\nget notified again, so you won't miss future fixes.\n- Closing a notification with the **X** doesn't count as a dismissal.\nOnly the explicit button does.\n\n## How it works\n\nDismissals are saved as a small JSON file in the user's data directory:\n`$SNAP_USER_COMMON` in the snap, or `$XDG_DATA_HOME/firmware-updater`\noutside it. This location survives snap refreshes.\n\n```json\n{ \"version\": 1,\n  \"dismissals\": [ { \"deviceId\": \"08d460be…\", \"version\": \"1.2.4\" } ] }\n```\n\n- A dismissal is matched by fwupd device ID plus the exact version\nstring. We don't parse or compare versions (see ADR 0001), so \"1.2.4\"\nonly matches \"1.2.4\".\n- Writes go to a temporary file that is then renamed over the old one,\nso a crash mid-write can't leave a half-written file.\n- **Failing safe:** if the file is missing, unreadable, or corrupt, the\nnotifier logs the problem and treats it as \"nothing dismissed\". You'll\nsee notifications again, which is better than silently hiding updates.\nThe next click on **Don't Remind Me** writes a fresh, valid file.\n- If saving fails, the error is logged and the notification still closes\nnormally.\n- Dismissals are never removed. There's no in-app way to undo one yet\n(planned as a follow-up).\n\n## Review\n\n#459 does the groundwork (per-notification handling and action keys by\nkind), so the `runNotifier()` changes here are additions. Review commit\nby commit; the first commit is the feature, the rest are fixes found\nwhile testing it.\n\n## Testing\n\n24/24 notifier tests and 91/91 app tests pass.\n\nDismissing:\n\n```text\n✓ Don't Remind Me dismisses that update and closes the notification\n✓ a second run sends nothing for a Dismissed update but notifies other devices\n✓ a different Latest update version for a Dismissed device notifies\n✓ a Dismissed Latest update stays silent even if an older upgrade exists\n✓ identical device models with different device IDs are independent\n✓ closing with the X writes no dismissal for any close reason\n✓ Install opens the app with the device ID and version and writes nothing\n✓ existing dismissals are kept when a new one is added\n✓ GNOME closing a Dismissed notification itself still writes the entry and waits\n```\n\nBroken or unwritable file:\n\n```text\n✓ a missing / invalid / unknown-version / malformed file still notifies and logs\n✓ Don't Remind Me over a corrupt file writes a valid file\n✓ a failed write is logged, the notification closes, and the run finishes\n```\n\nManual dev run: clicking **Don't Remind Me** saved this entry, and the\nnext run showed no notification:\n\n```json\n{ \"version\": 1,\n  \"dismissals\": [ { \"deviceId\": \"08d460be0f1f9f128413f816022a6439e0078018\", \"version\": \"1.2.4\" } ] }\n```\n\n## Risk\n\n**Easy to revert.** This is notifier-only. If we revert it, the notifier\njust stops reading the file. Nothing is lost, except that a file that\nwas already corrupt may have been overwritten.\n\nKnown trade-offs:\n\n- A mis-click hides that version until a newer one comes out. There's no\nundo yet.\n- Dismissals are per user account.\n- If a device's ID changes (for example, a USB device plugged into a\ndifferent port), it will notify again. That's the safe way to fail.\n\nStill to check on a real GNOME session with the snap:\n\n- [ ] no duplicate notification while one is already showing\n- [ ] a dismissal survives a snap refresh and a snap revert",
+                  "url": "https://github.com/canonical/firmware-updater/commit/9bb05084a2373a6da787d6834456c227c142c325"
                },
                {
-                  "sha": "56636980859788fa6e792d899c09d5138ebc89ae",
-                  "author": "Sergo Beruashvili",
-                  "timestamp": 1795599185,
-                  "message": "Merge branch 'main' into fix-seal-firmware-downloads",
-                  "url": "https://github.com/canonical/firmware-updater/commit/56636980859788fa6e792d899c09d5138ebc89ae"
+                  "sha": "15c017fb82392860d761069d767f4699951f0c1d",
+                  "author": "Soumya Ranjan Patnaik",
+                  "timestamp": 1795691907,
+                  "message": "fix(notifier): treat any malformed dismissal entry as corrupt",
+                  "url": "https://github.com/canonical/firmware-updater/commit/15c017fb82392860d761069d767f4699951f0c1d"
                },
                {
-                  "sha": "8e5bd3f1c2fcfdaa5ff5a3d2380760a3ae2d93bc",
-                  "author": "Daniel Nylander",
-                  "timestamp": 1795592310,
-                  "message": "fix(firmware-updater): address final review feedback",
-                  "url": "https://github.com/canonical/firmware-updater/commit/8e5bd3f1c2fcfdaa5ff5a3d2380760a3ae2d93bc"
+                  "sha": "be193eba2a538af74a68489bd0ba9e02261d0fdd",
+                  "author": "Soumya Ranjan Patnaik",
+                  "timestamp": 1795690968,
+                  "message": "test(notifier): keep notifying when the dismissals file is broken",
+                  "url": "https://github.com/canonical/firmware-updater/commit/be193eba2a538af74a68489bd0ba9e02261d0fdd"
                }
             ],
             "ciActions": [
